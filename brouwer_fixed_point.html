@@ -1,0 +1,2927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Brouwer Fixed-Point Theorem — Paper Crumple Experiment</title>
+<style>
+  :root {
+    --bg: #f4f1ea;
+    --panel: #ffffff;
+    --ink: #1e242b;
+    --muted: #5c6670;
+    --border: #e0dad0;
+    --accent: #d9483b;
+    --accent-soft: rgba(217, 72, 59, 0.12);
+    --blue: #2563eb;
+    --green: #16a34a;
+    --amber: #d97706;
+    --shadow: 0 8px 28px rgba(30, 36, 43, 0.08);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    padding: 16px 24px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .title-block h1 {
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .title-block p {
+    margin: 3px 0 0;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+
+  .stats-pill {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    background: #f1efe9;
+    border: 1px solid var(--border);
+  }
+
+  .badge.ok {
+    background: rgba(22, 163, 74, 0.1);
+    border-color: rgba(22, 163, 74, 0.3);
+    color: #15803d;
+  }
+
+  .badge.warn {
+    background: rgba(217, 119, 6, 0.12);
+    border-color: rgba(217, 119, 6, 0.35);
+    color: #b45309;
+  }
+
+  .badge .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 20px;
+    padding: 20px 24px;
+    max-width: 1360px;
+    width: 100%;
+    margin: 0 auto;
+    align-items: start;
+  }
+
+  @media (max-width: 960px) {
+    main {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .stage-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .stage-toolbar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .btn-group {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  button {
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--ink);
+    padding: 9px 14px;
+    cursor: pointer;
+    transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  button:hover {
+    background: #f8f6f2;
+    border-color: #cbc3b6;
+  }
+
+  button:active {
+    transform: translateY(1px);
+  }
+
+  button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(217, 72, 59, 0.28);
+  }
+
+  button.primary:hover {
+    background: #c53b2f;
+    border-color: #c53b2f;
+  }
+
+  button.active {
+    background: #1e242b;
+    border-color: #1e242b;
+    color: #fff;
+  }
+
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    max-height: 680px;
+    margin: 0 auto;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #ebe6dc;
+    border: 1px solid var(--border);
+    user-select: none;
+    touch-action: none;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+  }
+
+  canvas.dragging {
+    cursor: grabbing;
+  }
+
+  canvas.pinching {
+    cursor: crosshair;
+  }
+
+  .probe-bar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    padding: 10px 14px;
+    background: #f8f6f2;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 0.8rem;
+  }
+
+  .probe-item label {
+    display: block;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
+
+  .probe-item .val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    box-shadow: var(--shadow);
+  }
+
+  .card h2 {
+    margin: 0 0 10px;
+    font-size: 0.92rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .fp-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 190px;
+    overflow-y: auto;
+  }
+
+  .fp-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    border-radius: 9px;
+    background: var(--accent-soft);
+    border: 1px solid rgba(217, 72, 59, 0.25);
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .fp-item:hover {
+    background: rgba(217, 72, 59, 0.2);
+  }
+
+  .fp-coords {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+    font-weight: 600;
+    color: #991b1b;
+  }
+
+  .fp-zero {
+    font-size: 0.72rem;
+    color: #b91c1c;
+    font-weight: 600;
+  }
+
+  .control-row {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-bottom: 12px;
+  }
+
+  .control-row:last-child {
+    margin-bottom: 0;
+  }
+
+  .control-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .toggle-list {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.83rem;
+    cursor: pointer;
+  }
+
+  .toggle-row input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .preset-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+
+  .preset-grid button {
+    justify-content: center;
+    padding: 8px 10px;
+    font-size: 0.8rem;
+  }
+
+  .explainer {
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+
+  .explainer strong {
+    color: var(--ink);
+  }
+
+  .hint-box {
+    margin-top: 10px;
+    padding: 9px 11px;
+    border-radius: 9px;
+    background: #f8f6f2;
+    border-left: 3px solid var(--blue);
+    font-size: 0.78rem;
+    color: var(--ink);
+  }
+
+  .mode-tabs {
+    display: flex;
+    background: #f1efe9;
+    padding: 3px;
+    border-radius: 10px;
+    gap: 3px;
+  }
+
+  .mode-tabs button {
+    border: none;
+    background: transparent;
+    padding: 6px 11px;
+    font-size: 0.8rem;
+    border-radius: 8px;
+  }
+
+  .mode-tabs button.active {
+    background: #fff;
+    color: var(--ink);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+
+  .dim-tabs {
+    display: inline-flex;
+    background: #ece8df;
+    padding: 4px;
+    border-radius: 12px;
+    gap: 4px;
+    border: 1px solid var(--border);
+  }
+
+  .dim-tabs button {
+    border: none;
+    background: transparent;
+    padding: 7px 14px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    border-radius: 9px;
+    color: var(--muted);
+  }
+
+  .dim-tabs button.active {
+    background: #fff;
+    color: var(--ink);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+  }
+
+  .hidden {
+    display: none !important;
+  }
+
+  .canvas-wrap-1d {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 0.82;
+    max-height: 640px;
+    margin: 0 auto;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #fcfbf7;
+    border: 1px solid var(--border);
+    user-select: none;
+    touch-action: none;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title-block">
+    <h1>Brouwer Fixed-Point Theorem — Interactive Experiment</h1>
+    <p id="headerSubtitle">Squeeze, crumple, or fold the top sheet and drop it on the flat sheet. At least one point always lands on its exact original spot.</p>
+  </div>
+  <div class="dim-tabs" role="tablist" aria-label="Experiment dimension">
+    <button id="tab1D" role="tab" aria-selected="false">1D: Ruler &amp; Rubber Band</button>
+    <button id="tab2D" role="tab" aria-selected="true" class="active">2D: Paper Crumple</button>
+  </div>
+  <div class="stats-pill" id="stats2D">
+    <div id="boundaryBadge" class="badge ok">
+      <span class="dot"></span>
+      <span id="boundaryText">Inside paper: f(D) ⊆ D</span>
+    </div>
+    <div id="trialBadge" class="badge">
+      Trials: <strong id="trialCount">0</strong> · Guaranteed hits: <strong id="hitCount">0</strong>
+    </div>
+  </div>
+  <div class="stats-pill hidden" id="stats1D">
+    <div id="boundaryBadge1D" class="badge ok">
+      <span class="dot"></span>
+      <span id="boundaryText1D">Inside ruler: f([0, 10]) ⊆ [0, 10]</span>
+    </div>
+    <div id="trialBadge1D" class="badge">
+      Trials: <strong id="trialCount1D">0</strong> · Guaranteed hits: <strong id="hitCount1D">0</strong>
+    </div>
+  </div>
+</header>
+
+<main id="view2D">
+  <section class="stage-card">
+    <div class="stage-toolbar">
+      <div class="btn-group">
+        <button id="btnRandomSqueeze" class="primary">Random Squeeze &amp; Drop</button>
+        <button id="btnHeavyCrumple">Heavy Crumple</button>
+        <button id="btnReset">Reset Flat</button>
+      </div>
+      <div class="mode-tabs" title="Mouse interaction mode">
+        <button id="modeDrag" class="active">Move Paper</button>
+        <button id="modeFold">Fold Paper</button>
+        <button id="modeInspect">Inspect Point</button>
+      </div>
+    </div>
+
+    <div class="canvas-wrap">
+      <canvas id="canvas"></canvas>
+    </div>
+
+    <div class="probe-bar">
+      <div class="probe-item">
+        <label>Original Spot p</label>
+        <div class="val" id="probeP">Hover paper…</div>
+      </div>
+      <div class="probe-item">
+        <label>Landed Spot f(p)</label>
+        <div class="val" id="probeFP">—</div>
+      </div>
+      <div class="probe-item">
+        <label>Distance ‖f(p) − p‖</label>
+        <div class="val" id="probeDist">—</div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="sidebar">
+    <div class="card">
+      <h2>
+        <span>Fixed Points Found</span>
+        <span id="fpCountBadge" class="badge ok" style="padding: 3px 9px; font-size: 0.75rem;">—</span>
+      </h2>
+      <div id="fpList" class="fp-list"></div>
+    </div>
+
+    <div class="card">
+      <h2>Presets &amp; Transforms</h2>
+      <div class="preset-grid" style="margin-bottom: 14px;">
+        <button id="presetFold">Fold in Half</button>
+        <button id="presetSwirl">Swirl &amp; Shrink</button>
+        <button id="presetCorner">Squeeze to Corner</button>
+        <button id="presetTwist">Double Fold</button>
+      </div>
+
+      <div class="control-row">
+        <div class="control-header">
+          <span>Squeeze Intensity</span>
+          <span id="lblIntensity">75%</span>
+        </div>
+        <input id="sliderIntensity" type="range" min="15" max="100" value="75" />
+      </div>
+
+      <div class="control-row">
+        <div class="control-header">
+          <span>Rotate Top Sheet</span>
+          <span id="lblRotate">0°</span>
+        </div>
+        <input id="sliderRotate" type="range" min="-180" max="180" value="0" />
+      </div>
+
+      <div class="control-row">
+        <div class="control-header">
+          <span>Top Sheet Opacity</span>
+          <span id="lblOpacity">82%</span>
+        </div>
+        <input id="sliderOpacity" type="range" min="25" max="100" value="82" />
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Visual Overlays</h2>
+      <div class="toggle-list">
+        <label class="toggle-row">
+          <span>Highlight Fixed Point(s)</span>
+          <input id="chkFixed" type="checkbox" checked />
+        </label>
+        <label class="toggle-row">
+          <span>Show Colored Grid Points</span>
+          <input id="chkPoints" type="checkbox" checked />
+        </label>
+        <label class="toggle-row">
+          <span>Displacement Arrows (p → f(p))</span>
+          <input id="chkArrows" type="checkbox" />
+        </label>
+        <label class="toggle-row">
+          <span>Distance Heatmap (‖f(p) − p‖)</span>
+          <input id="chkHeatmap" type="checkbox" />
+        </label>
+        <label class="toggle-row">
+          <span>Keep Inside Boundary (f(D) ⊆ D)</span>
+          <input id="chkClamp" type="checkbox" checked />
+        </label>
+      </div>
+      <div class="hint-box">
+        Try unchecking <strong>Keep Inside Boundary</strong> and dragging the crumpled sheet off the flat paper — watch the fixed point vanish when the theorem's condition breaks!
+      </div>
+    </div>
+
+    <div class="card explainer">
+      <h2>Why does this happen?</h2>
+      Every continuous deformation without tearing defines a map <strong>f: D → D</strong> from the flat square to itself. Even if you fold, twist, or crush it into a tiny ball, as long as it lands inside the original square, <strong>Brouwer's Fixed-Point Theorem</strong> guarantees at least one point <strong>p*</strong> satisfies <strong>f(p*) = p*</strong>.
+      <div class="hint-box">
+        <strong>Tip:</strong> Switch to <strong>Inspect Point</strong> or hover anywhere to trace a point from the flat sheet (hollow circle) to where it landed on the crumpled sheet (solid dot). Click a fixed point in the list above to focus it!
+      </div>
+    </div>
+  </aside>
+</main>
+
+<main id="view1D" class="hidden">
+  <section class="stage-card">
+    <div class="stage-toolbar">
+      <div class="btn-group">
+        <button id="btnRandom1D" class="primary">Random Stretch &amp; Fold</button>
+        <button id="btnReset1D">Reset Straight</button>
+      </div>
+      <div class="btn-group">
+        <button id="presetShrink1D">Shrink Right</button>
+        <button id="presetFlip1D">Flip Backwards</button>
+        <button id="presetSFold1D">S-Fold (3 Fixed)</button>
+      </div>
+    </div>
+
+    <div class="canvas-wrap-1d">
+      <canvas id="canvas1D"></canvas>
+    </div>
+
+    <div class="probe-bar">
+      <div class="probe-item">
+        <label>Original Mark x</label>
+        <div class="val" id="probe1DX">Hover ruler or graph…</div>
+      </div>
+      <div class="probe-item">
+        <label>Landed Spot f(x)</label>
+        <div class="val" id="probe1DFX">—</div>
+      </div>
+      <div class="probe-item">
+        <label>Shift f(x) − x</label>
+        <div class="val" id="probe1DDiff">—</div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="sidebar">
+    <div class="card">
+      <h2>
+        <span>Fixed Points Found</span>
+        <span id="fpCountBadge1D" class="badge ok" style="padding: 3px 9px; font-size: 0.75rem;">—</span>
+      </h2>
+      <div id="fpList1D" class="fp-list"></div>
+    </div>
+
+    <div class="card">
+      <h2>Visual Overlays</h2>
+      <div class="toggle-list">
+        <label class="toggle-row">
+          <span>Highlight Fixed Point(s)</span>
+          <input id="chkFixed1D" type="checkbox" checked />
+        </label>
+        <label class="toggle-row">
+          <span>Show Movement Arrows (← / →)</span>
+          <input id="chkArrows1D" type="checkbox" checked />
+        </label>
+        <label class="toggle-row">
+          <span>Show Graph Proof (y = f(x))</span>
+          <input id="chkGraph1D" type="checkbox" checked />
+        </label>
+        <label class="toggle-row">
+          <span>Keep Inside 0–10 cm</span>
+          <input id="chkClamp1D" type="checkbox" checked />
+        </label>
+      </div>
+      <div class="hint-box">
+        Drag any of the <strong>5 colored handles</strong> on the rubber band (horizontally) or on the graph (vertically) to stretch, shift, or fold the band!
+      </div>
+    </div>
+
+    <div class="card explainer">
+      <h2>Why must there be a fixed point?</h2>
+      The left end (<strong>0 cm</strong>) can only stay put or move <strong>right →</strong>. The right end (<strong>10 cm</strong>) can only stay put or move <strong>left ←</strong>.<br/><br/>
+      Since the rubber band isn't torn, movement changes smoothly from right to left — so somewhere in between it must cross <strong>zero movement</strong>! On the graph below, that's where the curve <strong>y = f(x)</strong> is forced to cross the diagonal <strong>y = x</strong>.
+      <div class="hint-box">
+        <strong>Try breaking it:</strong> Uncheck <strong>Keep Inside 0–10 cm</strong> and drag all handles above the diagonal (past 10 cm) — the curve dodges <strong>y = x</strong> and the fixed point disappears!
+      </div>
+    </div>
+  </aside>
+</main>
+
+<script>
+(() => {
+  const GRID_N = 40;
+  const VERTS = GRID_N + 1;
+
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+
+  const btnRandomSqueeze = document.getElementById('btnRandomSqueeze');
+  const btnHeavyCrumple = document.getElementById('btnHeavyCrumple');
+  const btnReset = document.getElementById('btnReset');
+  const presetFold = document.getElementById('presetFold');
+  const presetSwirl = document.getElementById('presetSwirl');
+  const presetCorner = document.getElementById('presetCorner');
+  const presetTwist = document.getElementById('presetTwist');
+
+  const modeDragBtn = document.getElementById('modeDrag');
+  const modeFoldBtn = document.getElementById('modeFold');
+  const modeInspectBtn = document.getElementById('modeInspect');
+
+  const sliderIntensity = document.getElementById('sliderIntensity');
+  const sliderRotate = document.getElementById('sliderRotate');
+  const sliderOpacity = document.getElementById('sliderOpacity');
+  const lblIntensity = document.getElementById('lblIntensity');
+  const lblRotate = document.getElementById('lblRotate');
+  const lblOpacity = document.getElementById('lblOpacity');
+
+  const chkFixed = document.getElementById('chkFixed');
+  const chkPoints = document.getElementById('chkPoints');
+  const chkArrows = document.getElementById('chkArrows');
+  const chkHeatmap = document.getElementById('chkHeatmap');
+  const chkClamp = document.getElementById('chkClamp');
+
+  const boundaryBadge = document.getElementById('boundaryBadge');
+  const boundaryText = document.getElementById('boundaryText');
+  const trialCountEl = document.getElementById('trialCount');
+  const hitCountEl = document.getElementById('hitCount');
+  const fpCountBadge = document.getElementById('fpCountBadge');
+  const fpListEl = document.getElementById('fpList');
+
+  const probePEl = document.getElementById('probeP');
+  const probeFPEl = document.getElementById('probeFP');
+  const probeDistEl = document.getElementById('probeDist');
+
+  // Reference mesh vertices in [0, 1] x [0, 1]
+  const refU = new Float64Array(VERTS * VERTS);
+  const refV = new Float64Array(VERTS * VERTS);
+  for (let j = 0; j < VERTS; j++) {
+    for (let i = 0; i < VERTS; i++) {
+      const idx = j * VERTS + i;
+      refU[idx] = i / GRID_N;
+      refV[idx] = j / GRID_N;
+    }
+  }
+
+  // Current displayed mesh (animated toward target)
+  const curX = new Float64Array(refU);
+  const curY = new Float64Array(refV);
+  const curZ = new Float64Array(VERTS * VERTS);
+
+  // Animation start and target meshes
+  const startX = new Float64Array(refU);
+  const startY = new Float64Array(refV);
+  const startZ = new Float64Array(VERTS * VERTS);
+
+  const targetX = new Float64Array(refU);
+  const targetY = new Float64Array(refV);
+  const targetZ = new Float64Array(VERTS * VERTS);
+
+  // Base mesh before interactive rotation/translation
+  const baseX = new Float64Array(refU);
+  const baseY = new Float64Array(refV);
+  const baseZ = new Float64Array(VERTS * VERTS);
+
+  // Snapshot for live interactive paper folding
+  const foldSnapX = new Float64Array(refU);
+  const foldSnapY = new Float64Array(refV);
+  const foldSnapZ = new Float64Array(VERTS * VERTS);
+
+  // 4x4 landmarks: 4 distinct shapes (rows) x 4 high-contrast colors (cols) = 16 unique markers
+  const LANDMARKS = [];
+  const COL_COLORS = ['#dc2626', '#2563eb', '#059669', '#9333ea'];
+  const ROW_SHAPES = ['circle', 'square', 'triangle', 'diamond'];
+  const ROWS = ['A', 'B', 'C', 'D'];
+  for (let r = 0; r < 4; r++) {
+    for (let c = 0; c < 4; c++) {
+      LANDMARKS.push({
+        u: (c + 0.5) / 4,
+        v: (r + 0.5) / 4,
+        label: ROWS[r] + (c + 1),
+        color: COL_COLORS[c],
+        shape: ROW_SHAPES[r]
+      });
+    }
+  }
+
+  function traceMarkerShape(x, y, shape, r) {
+    ctx.beginPath();
+    if (shape === 'circle') {
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+    } else if (shape === 'square') {
+      const s = r * 0.92;
+      ctx.rect(x - s, y - s, s * 2, s * 2);
+    } else if (shape === 'triangle') {
+      const h = r * 1.25;
+      ctx.moveTo(x, y - h);
+      ctx.lineTo(x + h * 0.95, y + h * 0.72);
+      ctx.lineTo(x - h * 0.95, y + h * 0.72);
+      ctx.closePath();
+    } else if (shape === 'diamond') {
+      const d = r * 1.25;
+      ctx.moveTo(x, y - d);
+      ctx.lineTo(x + d, y);
+      ctx.lineTo(x, y + d);
+      ctx.lineTo(x - d, y);
+      ctx.closePath();
+    }
+  }
+
+  let state = {
+    mode: 'drag', // 'drag' | 'pinch' | 'inspect'
+    tx: 0,
+    ty: 0,
+    rotDeg: 0,
+    animT: 1,
+    animDuration: 680,
+    animStartTime: 0,
+    dropLift: 0,
+    trials: 0,
+    hits: 0,
+    fixedPoints: [],
+    isIdentity: true,
+    isInside: true,
+    hoverUV: null,
+    focusedFP: null,
+    pointerDown: false,
+    lastPointerWorld: null,
+    foldStart: null,
+    foldCurr: null,
+    pulsePhase: 0
+  };
+
+  // Layout metrics
+  let layout = { size: 600, pad: 58, paperSize: 484, dpr: 1 };
+
+  function resize() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const size = Math.max(300, Math.floor(rect.width));
+    canvas.width = size * dpr;
+    canvas.height = size * dpr;
+    const pad = Math.round(size * 0.11);
+    layout = { size, pad, paperSize: size - pad * 2, dpr };
+  }
+
+  function toScreen(u, v) {
+    return {
+      x: layout.pad + u * layout.paperSize,
+      y: layout.pad + v * layout.paperSize
+    };
+  }
+
+  function toWorld(sx, sy) {
+    return {
+      u: (sx - layout.pad) / layout.paperSize,
+      v: (sy - layout.pad) / layout.paperSize
+    };
+  }
+
+  // Smooth C1 fold helper across line passing through (cx, cy) with unit normal (nx, ny)
+  // Unfolded side (s <= 0) stays completely stationary; folded side (s > 0) reflects cleanly over
+  function applyFold(xs, ys, zs, cx, cy, angle, foldStrength, softness, layerSign) {
+    const nx = Math.cos(angle);
+    const ny = Math.sin(angle);
+    for (let k = 0; k < xs.length; k++) {
+      const dx = xs[k] - cx;
+      const dy = ys[k] - cy;
+      const s = dx * nx + dy * ny;
+      if (s > 0) {
+        const smoothPos = (s * s) / Math.sqrt(s * s + softness * softness);
+        const shift = -(1 + foldStrength) * smoothPos;
+        xs[k] += shift * nx;
+        ys[k] += shift * ny;
+        const flapRatio = s / (s + softness);
+        zs[k] += layerSign * (0.04 * flapRatio + 0.012 * Math.exp(-(s * s) / (softness * softness * 4)));
+      }
+    }
+  }
+
+  function applyWaveCrinkles(xs, ys, zs, count, amp) {
+    const waves = [];
+    for (let w = 0; w < count; w++) {
+      waves.push({
+        kx: (Math.random() - 0.5) * 10 + (w % 2 === 0 ? 3.5 : -3.5),
+        ky: (Math.random() - 0.5) * 10 + (w % 2 === 1 ? 3.5 : -3.5),
+        phase: Math.random() * Math.PI * 2,
+        ax: (Math.random() - 0.5) * amp,
+        ay: (Math.random() - 0.5) * amp,
+        az: (Math.random() * 0.5 + 0.5) * amp * 0.9
+      });
+    }
+    for (let k = 0; k < xs.length; k++) {
+      const x = xs[k];
+      const y = ys[k];
+      let dx = 0, dy = 0, dz = 0;
+      for (const w of waves) {
+        const s = Math.sin(w.kx * x + w.ky * y + w.phase);
+        dx += w.ax * s;
+        dy += w.ay * s;
+        dz += w.az * s;
+      }
+      xs[k] += dx;
+      ys[k] += dy;
+      zs[k] += dz;
+    }
+  }
+
+  function applyPinchCenters(xs, ys, zs, count, strength) {
+    const centers = [];
+    for (let c = 0; c < count; c++) {
+      centers.push({
+        cx: 0.15 + Math.random() * 0.7,
+        cy: 0.15 + Math.random() * 0.7,
+        r: 0.22 + Math.random() * 0.35,
+        pull: strength * (0.35 + Math.random() * 0.45),
+        swirl: (Math.random() - 0.5) * strength * 0.7
+      });
+    }
+    for (let k = 0; k < xs.length; k++) {
+      let x = xs[k];
+      let y = ys[k];
+      for (const p of centers) {
+        const dx = x - p.cx;
+        const dy = y - p.cy;
+        const d2 = dx * dx + dy * dy;
+        const w = Math.exp(-d2 / (p.r * p.r));
+        x -= dx * p.pull * w;
+        y -= dy * p.pull * w;
+        const ang = p.swirl * w;
+        const ca = Math.cos(ang), sa = Math.sin(ang);
+        const ndx = x - p.cx, ndy = y - p.cy;
+        x = p.cx + ndx * ca - ndy * sa;
+        y = p.cy + ndx * sa + ndy * ca;
+        zs[k] += 0.03 * w * Math.cos(Math.sqrt(d2) * 14);
+      }
+      xs[k] = x;
+      ys[k] = y;
+    }
+  }
+
+  // Fit mesh inside [margin, 1 - margin]^2 with optional random placement
+  function fitInsideSquare(xs, ys, minScale, maxScale, randomizePos = true) {
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (let k = 0; k < xs.length; k++) {
+      if (xs[k] < minX) minX = xs[k];
+      if (xs[k] > maxX) maxX = xs[k];
+      if (ys[k] < minY) minY = ys[k];
+      if (ys[k] > maxY) maxY = ys[k];
+    }
+    const w = Math.max(maxX - minX, 1e-4);
+    const h = Math.max(maxY - minY, 1e-4);
+    const desiredSpan = minScale + Math.random() * (maxScale - minScale);
+    const scale = desiredSpan / Math.max(w, h);
+
+    const newW = w * scale;
+    const newH = h * scale;
+    const margin = 0.035;
+    const availX = Math.max(0, 1 - newW - 2 * margin);
+    const availY = Math.max(0, 1 - newH - 2 * margin);
+    const offsetX = margin + (randomizePos ? Math.random() * availX : availX * 0.5);
+    const offsetY = margin + (randomizePos ? Math.random() * availY : availY * 0.5);
+
+    for (let k = 0; k < xs.length; k++) {
+      xs[k] = (xs[k] - minX) * scale + offsetX;
+      ys[k] = (ys[k] - minY) * scale + offsetY;
+    }
+  }
+
+  function applyBaseTransformToTarget(animate = true, withDrop = false) {
+    // Compute centroid of base mesh for rotation
+    let cx = 0, cy = 0;
+    for (let k = 0; k < baseX.length; k++) {
+      cx += baseX[k];
+      cy += baseY[k];
+    }
+    cx /= baseX.length;
+    cy /= baseY.length;
+
+    const rad = (state.rotDeg * Math.PI) / 180;
+    const ca = Math.cos(rad);
+    const sa = Math.sin(rad);
+
+    const tmpX = new Float64Array(baseX.length);
+    const tmpY = new Float64Array(baseY.length);
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+
+    for (let k = 0; k < baseX.length; k++) {
+      const dx = baseX[k] - cx;
+      const dy = baseY[k] - cy;
+      const rx = cx + dx * ca - dy * sa + state.tx;
+      const ry = cy + dx * sa + dy * ca + state.ty;
+      tmpX[k] = rx;
+      tmpY[k] = ry;
+      if (rx < minX) minX = rx;
+      if (rx > maxX) maxX = rx;
+      if (ry < minY) minY = ry;
+      if (ry > maxY) maxY = ry;
+    }
+
+    if (chkClamp.checked) {
+      let shiftX = 0, shiftY = 0;
+      const w = maxX - minX;
+      const h = maxY - minY;
+      if (w > 1 || h > 1) {
+        const s = 0.96 / Math.max(w, h);
+        const mx = (minX + maxX) * 0.5;
+        const my = (minY + maxY) * 0.5;
+        minX = Infinity; maxX = -Infinity; minY = Infinity; maxY = -Infinity;
+        for (let k = 0; k < tmpX.length; k++) {
+          tmpX[k] = 0.5 + (tmpX[k] - mx) * s;
+          tmpY[k] = 0.5 + (tmpY[k] - my) * s;
+          if (tmpX[k] < minX) minX = tmpX[k];
+          if (tmpX[k] > maxX) maxX = tmpX[k];
+          if (tmpY[k] < minY) minY = tmpY[k];
+          if (tmpY[k] > maxY) maxY = tmpY[k];
+        }
+      }
+      if (minX < 0) shiftX = -minX;
+      if (maxX > 1) shiftX = 1 - maxX;
+      if (minY < 0) shiftY = -minY;
+      if (maxY > 1) shiftY = 1 - maxY;
+      if (shiftX !== 0 || shiftY !== 0) {
+        for (let k = 0; k < tmpX.length; k++) {
+          tmpX[k] += shiftX;
+          tmpY[k] += shiftY;
+        }
+      }
+    }
+
+    if (animate) {
+      startX.set(curX);
+      startY.set(curY);
+      startZ.set(curZ);
+      targetX.set(tmpX);
+      targetY.set(tmpY);
+      targetZ.set(baseZ);
+      state.animT = 0;
+      state.animStartTime = performance.now();
+      state.animDuration = withDrop ? 720 : 380;
+      state.dropLift = withDrop ? 1 : 0;
+    } else {
+      curX.set(tmpX);
+      curY.set(tmpY);
+      curZ.set(baseZ);
+      targetX.set(tmpX);
+      targetY.set(tmpY);
+      targetZ.set(baseZ);
+      state.animT = 1;
+      state.dropLift = 0;
+      recomputeFixedPoints(curX, curY);
+    }
+  }
+
+  function generateRandomSqueeze(heavy = false) {
+    const intensity = Number(sliderIntensity.value) / 100;
+    baseX.set(refU);
+    baseY.set(refV);
+    baseZ.fill(0);
+
+    // Anisotropic squeeze
+    const sx = 0.55 + Math.random() * 0.45 * (1 - intensity * 0.45);
+    const sy = 0.55 + Math.random() * 0.45 * (1 - intensity * 0.45);
+    const shear = (Math.random() - 0.5) * 0.45 * intensity;
+    const randRot = (Math.random() - 0.5) * Math.PI * 1.4 * intensity;
+    const ca = Math.cos(randRot), sa = Math.sin(randRot);
+
+    for (let k = 0; k < baseX.length; k++) {
+      let x = (baseX[k] - 0.5) * sx;
+      let y = (baseY[k] - 0.5) * sy;
+      x += shear * y;
+      const rx = x * ca - y * sa;
+      const ry = x * sa + y * ca;
+      baseX[k] = rx + 0.5;
+      baseY[k] = ry + 0.5;
+    }
+
+    // Pinch & swirl warps
+    applyPinchCenters(baseX, baseY, baseZ, heavy ? 4 : 2, (heavy ? 0.85 : 0.55) * intensity);
+
+    // Paper folds
+    const foldCount = heavy ? 3 : (Math.random() < 0.75 ? 1 : 2);
+    for (let f = 0; f < foldCount; f++) {
+      const cx = 0.28 + Math.random() * 0.44;
+      const cy = 0.28 + Math.random() * 0.44;
+      const ang = Math.random() * Math.PI * 2;
+      const strength = (heavy ? 0.72 : 0.55) + Math.random() * 0.35;
+      applyFold(baseX, baseY, baseZ, cx, cy, ang, strength, 0.03, f % 2 === 0 ? 1 : -1);
+    }
+
+    // Organic crinkle waves
+    applyWaveCrinkles(baseX, baseY, baseZ, heavy ? 6 : 4, (heavy ? 0.042 : 0.028) * intensity);
+
+    // Fit cleanly inside the flat sheet
+    const minSpan = heavy ? 0.32 : 0.46;
+    const maxSpan = heavy ? 0.68 : 0.86;
+    fitInsideSquare(baseX, baseY, minSpan, maxSpan, true);
+
+    state.tx = 0;
+    state.ty = 0;
+    state.rotDeg = 0;
+    sliderRotate.value = '0';
+    lblRotate.textContent = '0°';
+    state.focusedFP = null;
+
+    applyBaseTransformToTarget(true, true);
+
+    // Record experiment trial once target is computed
+    const targetFPs = findFixedPoints(targetX, targetY);
+    state.trials += 1;
+    if (targetFPs.fixedPoints.length > 0 || targetFPs.isIdentity) {
+      state.hits += 1;
+    }
+    trialCountEl.textContent = String(state.trials);
+    hitCountEl.textContent = String(state.hits);
+  }
+
+  function applyPreset(name) {
+    baseX.set(refU);
+    baseY.set(refV);
+    baseZ.fill(0);
+    state.tx = 0;
+    state.ty = 0;
+    state.rotDeg = 0;
+    sliderRotate.value = '0';
+    lblRotate.textContent = '0°';
+    state.focusedFP = null;
+
+    if (name === 'reset') {
+      applyBaseTransformToTarget(true, false);
+      return;
+    }
+
+    if (name === 'fold') {
+      applyFold(baseX, baseY, baseZ, 0.52, 0.5, 0.35, 0.88, 0.025, 1);
+      fitInsideSquare(baseX, baseY, 0.76, 0.76, false);
+    } else if (name === 'swirl') {
+      for (let k = 0; k < baseX.length; k++) {
+        const dx = baseX[k] - 0.5;
+        const dy = baseY[k] - 0.5;
+        const r = Math.hypot(dx, dy);
+        const ang = 1.65 * Math.exp(-r * 1.4) + 0.55;
+        const ca = Math.cos(ang), sa = Math.sin(ang);
+        const s = 0.62;
+        baseX[k] = 0.52 + (dx * ca - dy * sa) * s;
+        baseY[k] = 0.48 + (dx * sa + dy * ca) * s;
+        baseZ[k] = 0.03 * Math.sin(r * 10);
+      }
+    } else if (name === 'corner') {
+      applyPinchCenters(baseX, baseY, baseZ, 2, 0.45);
+      for (let k = 0; k < baseX.length; k++) {
+        baseX[k] = 0.62 + baseX[k] * 0.32;
+        baseY[k] = 0.60 + baseY[k] * 0.32;
+      }
+      applyWaveCrinkles(baseX, baseY, baseZ, 3, 0.015);
+    } else if (name === 'twist') {
+      applyFold(baseX, baseY, baseZ, 0.48, 0.5, 0.25, 0.9, 0.025, 1);
+      applyFold(baseX, baseY, baseZ, 0.5, 0.48, 1.85, 0.85, 0.025, -1);
+      applyWaveCrinkles(baseX, baseY, baseZ, 4, 0.02);
+      fitInsideSquare(baseX, baseY, 0.66, 0.66, false);
+    }
+
+    applyBaseTransformToTarget(true, true);
+    const targetFPs = findFixedPoints(targetX, targetY);
+    state.trials += 1;
+    if (targetFPs.fixedPoints.length > 0 || targetFPs.isIdentity) {
+      state.hits += 1;
+    }
+    trialCountEl.textContent = String(state.trials);
+    hitCountEl.textContent = String(state.hits);
+  }
+
+  // Exact piecewise-linear fixed-point solver on the triangulated mesh
+  function findFixedPoints(xs, ys) {
+    let maxDisp = 0;
+    let stationaryVerts = 0;
+    let inside = true;
+    for (let k = 0; k < xs.length; k++) {
+      const d = Math.hypot(xs[k] - refU[k], ys[k] - refV[k]);
+      if (d > maxDisp) maxDisp = d;
+      if (d < 1e-4) stationaryVerts += 1;
+      if (xs[k] < -1e-3 || xs[k] > 1 + 1e-3 || ys[k] < -1e-3 || ys[k] > 1 + 1e-3) {
+        inside = false;
+      }
+    }
+
+    if (maxDisp < 1e-4) {
+      return { fixedPoints: [], isIdentity: true, hasFixedRegion: false, isInside: inside };
+    }
+
+    const hasFixedRegion = stationaryVerts >= 3;
+
+    const found = [];
+
+    function checkTriangle(i0, i1, i2) {
+      const d0x = xs[i0] - refU[i0], d0y = ys[i0] - refV[i0];
+      const d1x = xs[i1] - refU[i1], d1y = ys[i1] - refV[i1];
+      const d2x = xs[i2] - refU[i2], d2y = ys[i2] - refV[i2];
+
+      const a = d1x - d0x, b = d2x - d0x, e = -d0x;
+      const c = d1y - d0y, d = d2y - d0y, f = -d0y;
+      const det = a * d - b * c;
+      if (Math.abs(det) < 1e-12) return;
+
+      const l1 = (e * d - b * f) / det;
+      const l2 = (a * f - e * c) / det;
+      const l0 = 1 - l1 - l2;
+
+      const eps = -1e-6;
+      if (l0 >= eps && l1 >= eps && l2 >= eps) {
+        const cl0 = Math.max(0, l0);
+        const cl1 = Math.max(0, l1);
+        const cl2 = Math.max(0, l2);
+        const sum = cl0 + cl1 + cl2;
+        const w0 = cl0 / sum, w1 = cl1 / sum, w2 = cl2 / sum;
+        const u = w0 * refU[i0] + w1 * refU[i1] + w2 * refU[i2];
+        const v = w0 * refV[i0] + w1 * refV[i1] + w2 * refV[i2];
+
+        // Deduplicate points on shared edges/vertices
+        for (const pt of found) {
+          if (Math.hypot(pt.u - u, pt.v - v) < 0.004) return;
+        }
+        found.push({ u, v });
+      }
+    }
+
+    for (let j = 0; j < GRID_N; j++) {
+      for (let i = 0; i < GRID_N; i++) {
+        const i00 = j * VERTS + i;
+        const i10 = i00 + 1;
+        const i01 = i00 + VERTS;
+        const i11 = i01 + 1;
+        checkTriangle(i00, i10, i11);
+        checkTriangle(i00, i11, i01);
+      }
+    }
+
+    return { fixedPoints: found, isIdentity: false, hasFixedRegion, isInside: inside };
+  }
+
+  function recomputeFixedPoints(xs, ys) {
+    const res = findFixedPoints(xs, ys);
+    state.fixedPoints = res.fixedPoints;
+    state.isIdentity = res.isIdentity;
+    state.hasFixedRegion = res.hasFixedRegion;
+    state.isInside = res.isInside;
+    updateStatusUI();
+  }
+
+  function updateStatusUI() {
+    if (state.isInside) {
+      boundaryBadge.className = 'badge ok';
+      boundaryText.textContent = 'Inside paper: f(D) ⊆ D';
+    } else {
+      boundaryBadge.className = 'badge warn';
+      boundaryText.textContent = 'Outside boundary: f(D) ⊄ D';
+    }
+
+    fpListEl.innerHTML = '';
+
+    if (state.isIdentity) {
+      fpCountBadge.className = 'badge ok';
+      fpCountBadge.textContent = '∞ (All)';
+      const div = document.createElement('div');
+      div.className = 'explainer';
+      div.textContent = 'The sheet is flat and unmoved — every point sits on its original spot. Click "Random Squeeze & Drop" to start!';
+      fpListEl.appendChild(div);
+      return;
+    }
+
+    const n = state.fixedPoints.length;
+    fpCountBadge.className = n > 0 ? 'badge ok' : 'badge warn';
+    fpCountBadge.textContent = n === 1 ? '1 point' : `${n} points`;
+
+    if (n === 0 && state.hasFixedRegion) {
+      fpCountBadge.className = 'badge ok';
+      fpCountBadge.textContent = '∞ (Region)';
+      const div = document.createElement('div');
+      div.className = 'explainer';
+      div.innerHTML = '<strong>Unfolded region is fixed!</strong> Every point on the unfolded part of the sheet still sits on its exact original spot. Switch to <strong>Move Paper</strong> or rotate slightly to see it collapse to a single fixed point!';
+      fpListEl.appendChild(div);
+      return;
+    }
+
+    if (n === 0) {
+      const div = document.createElement('div');
+      div.className = 'explainer';
+      div.innerHTML = '<strong>No fixed point!</strong> Because part of the top sheet lies outside the flat square, Brouwer\'s condition <em>f(D) ⊆ D</em> is violated.';
+      fpListEl.appendChild(div);
+      return;
+    }
+
+    state.fixedPoints.forEach((pt, idx) => {
+      const row = document.createElement('div');
+      row.className = 'fp-item';
+      row.innerHTML = `
+        <div>
+          <div style="font-weight:700; color:#991b1b;">p*${n > 1 ? idx + 1 : ''}</div>
+          <div class="fp-coords">(${pt.u.toFixed(3)}, ${pt.v.toFixed(3)})</div>
+        </div>
+        <div class="fp-zero">‖f(p*) − p*‖ = 0</div>
+      `;
+      row.addEventListener('click', () => {
+        state.focusedFP = pt;
+        state.hoverUV = { u: pt.u, v: pt.v };
+        updateProbe(pt.u, pt.v);
+      });
+      fpListEl.appendChild(row);
+    });
+  }
+
+  // Evaluate f(u, v) using the exact same triangulation as the solver
+  function evalMap(u, v, xs = curX, ys = curY) {
+    const cu = Math.max(0, Math.min(1, u));
+    const cv = Math.max(0, Math.min(1, v));
+    const fx = cu * GRID_N;
+    const fy = cv * GRID_N;
+    const i = Math.min(GRID_N - 1, Math.floor(fx));
+    const j = Math.min(GRID_N - 1, Math.floor(fy));
+    const lu = fx - i;
+    const lv = fy - j;
+
+    const i00 = j * VERTS + i;
+    const i10 = i00 + 1;
+    const i01 = i00 + VERTS;
+    const i11 = i01 + 1;
+
+    if (lu >= lv) {
+      // Lower-right triangle (i00, i10, i11)
+      const w0 = 1 - lu;
+      const w1 = lu - lv;
+      const w2 = lv;
+      return {
+        x: w0 * xs[i00] + w1 * xs[i10] + w2 * xs[i11],
+        y: w0 * ys[i00] + w1 * ys[i10] + w2 * ys[i11]
+      };
+    } else {
+      // Upper-left triangle (i00, i11, i01)
+      const w0 = 1 - lv;
+      const w1 = lu;
+      const w2 = lv - lu;
+      return {
+        x: w0 * xs[i00] + w1 * xs[i11] + w2 * xs[i01],
+        y: w0 * ys[i00] + w1 * ys[i11] + w2 * ys[i01]
+      };
+    }
+  }
+
+  function updateProbe(u, v) {
+    if (u < 0 || u > 1 || v < 0 || v > 1) {
+      probePEl.textContent = 'Hover paper…';
+      probeFPEl.textContent = '—';
+      probeDistEl.textContent = '—';
+      return;
+    }
+    const fp = evalMap(u, v);
+    const dist = Math.hypot(fp.x - u, fp.y - v);
+    probePEl.textContent = `(${u.toFixed(3)}, ${v.toFixed(3)})`;
+    probeFPEl.textContent = `(${fp.x.toFixed(3)}, ${fp.y.toFixed(3)})`;
+    probeDistEl.textContent = dist < 0.0005 ? '0.0000 (FIXED!)' : dist.toFixed(4);
+    probeDistEl.style.color = dist < 0.005 ? '#d9483b' : 'var(--ink)';
+  }
+
+  // Rendering
+  function drawBottomPaper() {
+    const { pad, paperSize } = layout;
+
+    // Desk shadow under flat paper
+    ctx.save();
+    ctx.shadowColor = 'rgba(30, 36, 43, 0.14)';
+    ctx.shadowBlur = 18;
+    ctx.shadowOffsetY = 6;
+    ctx.fillStyle = '#fcfbf7';
+    ctx.fillRect(pad, pad, paperSize, paperSize);
+    ctx.restore();
+
+    // Optional distance heatmap on the bottom sheet
+    if (chkHeatmap.checked && !state.isIdentity) {
+      const step = 4;
+      for (let j = 0; j < GRID_N; j++) {
+        for (let i = 0; i < GRID_N; i++) {
+          const idx = j * VERTS + i;
+          const d = Math.hypot(curX[idx] - refU[idx], curY[idx] - refV[idx]);
+          const t = Math.min(1, d / 0.55);
+          // Red/gold near 0 (fixed point), cool blue when far
+          const hue = 12 + t * 205;
+          const alpha = 0.34 - t * 0.16;
+          ctx.fillStyle = `hsla(${hue}, 82%, 55%, ${alpha})`;
+          const x = pad + (i / GRID_N) * paperSize;
+          const y = pad + (j / GRID_N) * paperSize;
+          const w = paperSize / GRID_N + 0.5;
+          ctx.fillRect(x, y, w, w);
+        }
+      }
+    }
+
+    // Fine grid on bottom paper
+    const subDivs = 16;
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= subDivs; i++) {
+      const t = i / subDivs;
+      const major = i % 4 === 0;
+      ctx.strokeStyle = major ? 'rgba(59, 108, 175, 0.32)' : 'rgba(59, 108, 175, 0.13)';
+      const pos = pad + t * paperSize;
+
+      ctx.beginPath();
+      ctx.moveTo(pos, pad);
+      ctx.lineTo(pos, pad + paperSize);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(pad, pos);
+      ctx.lineTo(pad + paperSize, pos);
+      ctx.stroke();
+    }
+
+    // Border of flat reference square
+    ctx.strokeStyle = state.isInside ? '#334155' : '#d97706';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(pad, pad, paperSize, paperSize);
+
+    // Axis ticks & labels
+    ctx.save();
+    ctx.fillStyle = '#64748b';
+    ctx.font = '600 11px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textAlign = 'center';
+    for (let i = 0; i <= 4; i++) {
+      const t = i / 4;
+      const pos = pad + t * paperSize;
+      ctx.fillText(t.toFixed(2), pos, pad + paperSize + 18);
+      ctx.save();
+      ctx.textAlign = 'right';
+      ctx.fillText(t.toFixed(2), pad - 10, pos + 4);
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // Landmark reference markers (hollow) on bottom paper
+    if (chkPoints.checked) {
+      for (const lm of LANDMARKS) {
+        const p = toScreen(lm.u, lm.v);
+        traceMarkerShape(p.x, p.y, lm.shape, 6.2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = lm.color;
+        ctx.stroke();
+      }
+    }
+  }
+
+  function drawCrumpledPaper(liftAmount) {
+    const opacity = Number(sliderOpacity.value) / 100;
+    const { pad, paperSize } = layout;
+
+    // Lift scale & shadow during drop animation
+    const liftScale = 1 + liftAmount * 0.08;
+    const liftOffsetY = -liftAmount * 22;
+
+    function proj(x, y) {
+      const cx = pad + paperSize * 0.5;
+      const cy = pad + paperSize * 0.5;
+      const sx = pad + x * paperSize;
+      const sy = pad + y * paperSize;
+      return {
+        x: cx + (sx - cx) * liftScale,
+        y: cy + (sy - cy) * liftScale + liftOffsetY
+      };
+    }
+
+    // Build triangles with depth + shading
+    const tris = [];
+    const lightX = -0.55, lightY = -0.65, lightZ = 0.52;
+
+    for (let j = 0; j < GRID_N; j++) {
+      for (let i = 0; i < GRID_N; i++) {
+        const i00 = j * VERTS + i;
+        const i10 = i00 + 1;
+        const i01 = i00 + VERTS;
+        const i11 = i01 + 1;
+
+        const quads = [
+          [i00, i10, i11],
+          [i00, i11, i01]
+        ];
+
+        for (const [a, b, c] of quads) {
+          const ax = curX[a], ay = curY[a], az = curZ[a];
+          const bx = curX[b], by = curY[b], bz = curZ[b];
+          const cx = curX[c], cy = curY[c], cz = curZ[c];
+
+          // 3D normal for paper crease lighting
+          const ux = bx - ax, uy = by - ay, uz = (bz - az) * 2.2;
+          const vx = cx - ax, vy = cy - ay, vz = (cz - az) * 2.2;
+          let nx = uy * vz - uz * vy;
+          let ny = uz * vx - ux * vz;
+          let nz = ux * vy - uy * vx;
+          const nlen = Math.hypot(nx, ny, nz) || 1;
+          nx /= nlen; ny /= nlen; nz /= nlen;
+
+          // Double-sided lighting (back of folded paper is slightly warmer/darker)
+          const flipped = nz < 0;
+          if (flipped) { nx = -nx; ny = -ny; nz = -nz; }
+
+          const diff = Math.max(0, nx * lightX + ny * lightY + nz * lightZ);
+          const shade = (flipped ? 0.84 : 0.92) + diff * 0.14;
+
+          tris.push({
+            a, b, c,
+            z: (az + bz + cz) / 3,
+            shade: Math.min(1.04, Math.max(0.72, shade)),
+            flipped
+          });
+        }
+      }
+    }
+
+    // Painter's sort back-to-front
+    tris.sort((t1, t2) => t1.z - t2.z);
+
+    // Soft drop shadow beneath crumpled sheet
+    ctx.save();
+    ctx.globalAlpha = 0.14 + liftAmount * 0.12;
+    ctx.fillStyle = '#1e242b';
+    const shOff = 5 + liftAmount * 16;
+    ctx.beginPath();
+    for (let k = 0; k < tris.length; k += 2) {
+      const t = tris[k];
+      const p0 = proj(curX[t.a], curY[t.a]);
+      const p1 = proj(curX[t.b], curY[t.b]);
+      const p2 = proj(curX[t.c], curY[t.c]);
+      ctx.moveTo(p0.x + shOff, p0.y + shOff);
+      ctx.lineTo(p1.x + shOff, p1.y + shOff);
+      ctx.lineTo(p2.x + shOff, p2.y + shOff);
+      ctx.closePath();
+    }
+    ctx.fill();
+    ctx.restore();
+
+    // Draw shaded paper triangles
+    ctx.save();
+    for (const t of tris) {
+      const p0 = proj(curX[t.a], curY[t.a]);
+      const p1 = proj(curX[t.b], curY[t.b]);
+      const p2 = proj(curX[t.c], curY[t.c]);
+
+      const baseR = t.flipped ? 245 : 255;
+      const baseG = t.flipped ? 236 : 249;
+      const baseB = t.flipped ? 218 : 235;
+      const r = Math.round(baseR * t.shade);
+      const g = Math.round(baseG * t.shade);
+      const b = Math.round(baseB * t.shade);
+
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.closePath();
+      ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${opacity})`;
+      ctx.fill();
+    }
+
+    // Draw warped grid lines on top sheet
+    const gridSteps = 8;
+    const stride = GRID_N / gridSteps;
+    ctx.lineWidth = 1.15;
+    for (let g = 0; g <= gridSteps; g++) {
+      const idxLine = Math.round(g * stride);
+      const isEdge = g === 0 || g === gridSteps;
+      ctx.strokeStyle = isEdge
+        ? `rgba(180, 83, 9, ${Math.min(1, opacity + 0.15)})`
+        : `rgba(180, 100, 40, ${opacity * 0.45})`;
+      ctx.lineWidth = isEdge ? 2 : 1;
+
+      // Vertical line u = const
+      ctx.beginPath();
+      for (let j = 0; j < VERTS; j++) {
+        const k = j * VERTS + idxLine;
+        const p = proj(curX[k], curY[k]);
+        if (j === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+
+      // Horizontal line v = const
+      ctx.beginPath();
+      for (let i = 0; i < VERTS; i++) {
+        const k = idxLine * VERTS + i;
+        const p = proj(curX[k], curY[k]);
+        if (i === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+    }
+
+    // Draw warped landmark points (solid dots) + subtle connectors
+    if (chkPoints.checked) {
+      for (const lm of LANDMARKS) {
+        const fp = evalMap(lm.u, lm.v);
+        const p0 = toScreen(lm.u, lm.v);
+        const p1 = proj(fp.x, fp.y);
+
+        // Faint dashed line from original to landed
+        ctx.beginPath();
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = lm.color + '55';
+        ctx.lineWidth = 1;
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Solid marker on top paper
+        traceMarkerShape(p1.x, p1.y, lm.shape, 5.4);
+        ctx.fillStyle = lm.color;
+        ctx.fill();
+        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawDisplacementArrows() {
+    if (!chkArrows.checked || state.isIdentity) return;
+    const step = 4;
+    ctx.save();
+    for (let j = 2; j < GRID_N; j += step) {
+      for (let i = 2; i < GRID_N; i += step) {
+        const idx = j * VERTS + i;
+        const p0 = toScreen(refU[idx], refV[idx]);
+        const p1 = toScreen(curX[idx], curY[idx]);
+        const dx = p1.x - p0.x;
+        const dy = p1.y - p0.y;
+        const len = Math.hypot(dx, dy);
+        if (len < 2) continue;
+
+        // Shorten slightly so it stays legible
+        const scale = Math.min(1, 34 / len);
+        const ex = p0.x + dx * scale;
+        const ey = p0.y + dy * scale;
+
+        ctx.strokeStyle = 'rgba(37, 99, 235, 0.55)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+
+        // Arrowhead
+        const ang = Math.atan2(ey - p0.y, ex - p0.x);
+        const head = 5;
+        ctx.fillStyle = 'rgba(37, 99, 235, 0.72)';
+        ctx.beginPath();
+        ctx.moveTo(ex, ey);
+        ctx.lineTo(ex - head * Math.cos(ang - 0.5), ey - head * Math.sin(ang - 0.5));
+        ctx.lineTo(ex - head * Math.cos(ang + 0.5), ey - head * Math.sin(ang + 0.5));
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawFixedPoints() {
+    if (!chkFixed.checked || state.isIdentity || state.animT < 0.85) return;
+
+    const pulse = 0.5 + 0.5 * Math.sin(state.pulsePhase);
+    ctx.save();
+    state.fixedPoints.forEach((pt, idx) => {
+      const p = toScreen(pt.u, pt.v);
+
+      // Pulsing halo
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 13 + pulse * 8, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(217, 72, 59, ${0.55 - pulse * 0.3})`;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Crosshair
+      ctx.strokeStyle = '#d9483b';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(p.x - 14, p.y);
+      ctx.lineTo(p.x + 14, p.y);
+      ctx.moveTo(p.x, p.y - 14);
+      ctx.lineTo(p.x, p.y + 14);
+      ctx.stroke();
+
+      // Core dot
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#d9483b';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+
+      // Label pill
+      const label = state.fixedPoints.length > 1 ? `p*${idx + 1} = f(p*${idx + 1})` : 'Fixed point p* = f(p*)';
+      ctx.font = '700 11px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      const tw = ctx.measureText(label).width;
+      const bx = Math.min(layout.size - tw - 20, Math.max(12, p.x + 14));
+      const by = Math.max(24, p.y - 16);
+
+      ctx.fillStyle = 'rgba(153, 27, 27, 0.92)';
+      ctx.beginPath();
+      ctx.roundRect(bx - 7, by - 10, tw + 14, 20, 6);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(label, bx, by + 0.5);
+    });
+    ctx.restore();
+  }
+
+  function drawHoverProbe() {
+    if (!state.hoverUV) return;
+    const { u, v } = state.hoverUV;
+    if (u < 0 || u > 1 || v < 0 || v > 1) return;
+
+    const fp = evalMap(u, v);
+    const p0 = toScreen(u, v);
+    const p1 = toScreen(fp.x, fp.y);
+    const dist = Math.hypot(fp.x - u, fp.y - v);
+
+    ctx.save();
+    ctx.strokeStyle = dist < 0.008 ? '#16a34a' : '#1e242b';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(p0.x, p0.y);
+    ctx.lineTo(p1.x, p1.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Original spot p (hollow ring)
+    ctx.beginPath();
+    ctx.arc(p0.x, p0.y, 7, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#1e242b';
+    ctx.stroke();
+
+    // Landed spot f(p) (solid dot)
+    ctx.beginPath();
+    ctx.arc(p1.x, p1.y, 5, 0, Math.PI * 2);
+    ctx.fillStyle = dist < 0.008 ? '#16a34a' : '#2563eb';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function frame(now) {
+    state.pulsePhase = (now * 0.004) % (Math.PI * 2);
+
+    let liftAmount = 0;
+    if (state.animT < 1) {
+      const rawT = Math.min(1, (now - state.animStartTime) / state.animDuration);
+      // Smooth cubic ease-out
+      const ease = 1 - Math.pow(1 - rawT, 3);
+      state.animT = rawT;
+
+      for (let k = 0; k < curX.length; k++) {
+        curX[k] = startX[k] + (targetX[k] - startX[k]) * ease;
+        curY[k] = startY[k] + (targetY[k] - startY[k]) * ease;
+        curZ[k] = startZ[k] + (targetZ[k] - startZ[k]) * ease;
+      }
+
+      if (state.dropLift > 0) {
+        liftAmount = Math.sin(rawT * Math.PI) * state.dropLift;
+      }
+
+      if (rawT >= 1) {
+        recomputeFixedPoints(curX, curY);
+      }
+    }
+
+    ctx.save();
+    ctx.scale(layout.dpr, layout.dpr);
+    ctx.clearRect(0, 0, layout.size, layout.size);
+
+    drawBottomPaper();
+    drawCrumpledPaper(liftAmount);
+    drawDisplacementArrows();
+    drawFoldGuide();
+    drawFixedPoints();
+    drawHoverProbe();
+
+    ctx.restore();
+    requestAnimationFrame(frame);
+  }
+
+  // Pointer interactions
+  function getPointerPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top
+    };
+  }
+
+  function drawFoldGuide() {
+    if (!state.foldStart || !state.foldCurr) return;
+    const a = state.foldStart;
+    const b = state.foldCurr;
+    const dx = a.u - b.u;
+    const dy = a.v - b.v;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 0.008) return;
+
+    const mx = (a.u + b.u) * 0.5;
+    const my = (a.v + b.v) * 0.5;
+    // Tangent along the crease line (perpendicular to AB)
+    const tx = -dy / dist;
+    const ty = dx / dist;
+
+    const c1 = toScreen(mx - tx * 1.4, my - ty * 1.4);
+    const c2 = toScreen(mx + tx * 1.4, my + ty * 1.4);
+    const pa = toScreen(a.u, a.v);
+    const pb = toScreen(b.u, b.v);
+
+    ctx.save();
+    // Crease line
+    ctx.beginPath();
+    ctx.setLineDash([6, 5]);
+    ctx.strokeStyle = 'rgba(180, 83, 9, 0.75)';
+    ctx.lineWidth = 2;
+    ctx.moveTo(c1.x, c1.y);
+    ctx.lineTo(c2.x, c2.y);
+    ctx.stroke();
+
+    // Drag vector from grabbed point to cursor
+    ctx.beginPath();
+    ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = 'rgba(30, 36, 43, 0.65)';
+    ctx.lineWidth = 1.6;
+    ctx.moveTo(pa.x, pa.y);
+    ctx.lineTo(pb.x, pb.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.beginPath();
+    ctx.arc(pa.x, pa.y, 5, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#b45309';
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(pb.x, pb.y, 5, 0, Math.PI * 2);
+    ctx.fillStyle = '#b45309';
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function applyInteractiveFold(startPos, currPos) {
+    baseX.set(foldSnapX);
+    baseY.set(foldSnapY);
+    baseZ.set(foldSnapZ);
+
+    const dx = startPos.u - currPos.u;
+    const dy = startPos.v - currPos.v;
+    const dist = Math.hypot(dx, dy);
+    if (dist > 0.008) {
+      const mx = (startPos.u + currPos.u) * 0.5;
+      const my = (startPos.v + currPos.v) * 0.5;
+      const angle = Math.atan2(dy, dx);
+      applyFold(baseX, baseY, baseZ, mx, my, angle, 1.0, 0.014, 1);
+    }
+    applyBaseTransformToTarget(false, false);
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    const pos = getPointerPos(e);
+    const w = toWorld(pos.x, pos.y);
+    state.pointerDown = true;
+    state.lastPointerWorld = w;
+
+    if (state.mode === 'drag') {
+      canvas.classList.add('dragging');
+    } else if (state.mode === 'fold') {
+      // Bake current visual transform before starting a new fold
+      baseX.set(curX);
+      baseY.set(curY);
+      baseZ.set(curZ);
+      state.tx = 0;
+      state.ty = 0;
+      state.rotDeg = 0;
+      sliderRotate.value = '0';
+      lblRotate.textContent = '0°';
+      foldSnapX.set(baseX);
+      foldSnapY.set(baseY);
+      foldSnapZ.set(baseZ);
+      state.foldStart = w;
+      state.foldCurr = w;
+      state.hoverUV = null;
+      canvas.classList.add('dragging');
+    } else if (state.mode === 'inspect') {
+      state.hoverUV = w;
+      updateProbe(w.u, w.v);
+    }
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    const pos = getPointerPos(e);
+    const w = toWorld(pos.x, pos.y);
+
+    if (!state.pointerDown) {
+      state.hoverUV = w;
+      updateProbe(w.u, w.v);
+      return;
+    }
+
+    if (state.mode === 'drag' && state.lastPointerWorld) {
+      const du = w.u - state.lastPointerWorld.u;
+      const dv = w.v - state.lastPointerWorld.v;
+      state.tx += du;
+      state.ty += dv;
+      state.lastPointerWorld = w;
+      applyBaseTransformToTarget(false, false);
+    } else if (state.mode === 'fold' && state.foldStart) {
+      state.foldCurr = w;
+      applyInteractiveFold(state.foldStart, state.foldCurr);
+    } else if (state.mode === 'inspect') {
+      state.hoverUV = w;
+      updateProbe(w.u, w.v);
+    }
+  });
+
+  canvas.addEventListener('pointerup', () => {
+    state.pointerDown = false;
+    state.lastPointerWorld = null;
+    state.foldStart = null;
+    state.foldCurr = null;
+    canvas.classList.remove('dragging');
+  });
+
+  canvas.addEventListener('pointerleave', () => {
+    if (!state.pointerDown && !state.focusedFP) {
+      state.hoverUV = null;
+      updateProbe(-1, -1);
+    }
+  });
+
+  function setMode(mode) {
+    state.mode = mode;
+    modeDragBtn.classList.toggle('active', mode === 'drag');
+    modeFoldBtn.classList.toggle('active', mode === 'fold');
+    modeInspectBtn.classList.toggle('active', mode === 'inspect');
+    canvas.classList.toggle('pinching', mode === 'fold');
+    canvas.style.cursor = mode === 'inspect' ? 'crosshair' : (mode === 'fold' ? 'crosshair' : 'grab');
+  }
+
+  modeDragBtn.addEventListener('click', () => setMode('drag'));
+  modeFoldBtn.addEventListener('click', () => setMode('fold'));
+  modeInspectBtn.addEventListener('click', () => setMode('inspect'));
+
+  btnRandomSqueeze.addEventListener('click', () => generateRandomSqueeze(false));
+  btnHeavyCrumple.addEventListener('click', () => generateRandomSqueeze(true));
+  btnReset.addEventListener('click', () => applyPreset('reset'));
+
+  presetFold.addEventListener('click', () => applyPreset('fold'));
+  presetSwirl.addEventListener('click', () => applyPreset('swirl'));
+  presetCorner.addEventListener('click', () => applyPreset('corner'));
+  presetTwist.addEventListener('click', () => applyPreset('twist'));
+
+  sliderIntensity.addEventListener('input', () => {
+    lblIntensity.textContent = `${sliderIntensity.value}%`;
+  });
+
+  sliderRotate.addEventListener('input', () => {
+    state.rotDeg = Number(sliderRotate.value);
+    lblRotate.textContent = `${state.rotDeg}°`;
+    applyBaseTransformToTarget(false, false);
+  });
+
+  sliderOpacity.addEventListener('input', () => {
+    lblOpacity.textContent = `${sliderOpacity.value}%`;
+  });
+
+  chkClamp.addEventListener('change', () => {
+    applyBaseTransformToTarget(false, false);
+  });
+
+  window.addEventListener('resize', resize);
+  resize();
+  recomputeFixedPoints(curX, curY);
+  requestAnimationFrame(frame);
+  window.__resize2D = resize;
+})();
+
+(() => {
+  const tab1D = document.getElementById('tab1D');
+  const tab2D = document.getElementById('tab2D');
+  const view1D = document.getElementById('view1D');
+  const view2D = document.getElementById('view2D');
+  const stats1D = document.getElementById('stats1D');
+  const stats2D = document.getElementById('stats2D');
+  const headerSubtitle = document.getElementById('headerSubtitle');
+
+  const canvas = document.getElementById('canvas1D');
+  const ctx = canvas.getContext('2d');
+
+  const btnRandom1D = document.getElementById('btnRandom1D');
+  const btnReset1D = document.getElementById('btnReset1D');
+  const presetShrink1D = document.getElementById('presetShrink1D');
+  const presetFlip1D = document.getElementById('presetFlip1D');
+  const presetSFold1D = document.getElementById('presetSFold1D');
+
+  const chkFixed1D = document.getElementById('chkFixed1D');
+  const chkArrows1D = document.getElementById('chkArrows1D');
+  const chkGraph1D = document.getElementById('chkGraph1D');
+  const chkClamp1D = document.getElementById('chkClamp1D');
+
+  const boundaryBadge1D = document.getElementById('boundaryBadge1D');
+  const boundaryText1D = document.getElementById('boundaryText1D');
+  const trialCount1D = document.getElementById('trialCount1D');
+  const hitCount1D = document.getElementById('hitCount1D');
+  const fpCountBadge1D = document.getElementById('fpCountBadge1D');
+  const fpList1D = document.getElementById('fpList1D');
+
+  const probe1DX = document.getElementById('probe1DX');
+  const probe1DFX = document.getElementById('probe1DFX');
+  const probe1DDiff = document.getElementById('probe1DDiff');
+
+  // 5 draggable control knots along [0, 10] cm
+  const KNOT_U = [0, 2.5, 5.0, 7.5, 10.0];
+  const KNOT_COLORS = ['#dc2626', '#2563eb', '#059669', '#9333ea', '#d97706'];
+  const KNOT_SHAPES = ['circle', 'square', 'triangle', 'diamond', 'circle'];
+  const SAMPLES = 240;
+
+  let curY = [1.8, 3.6, 5.8, 6.9, 8.2];
+  let startY = [...curY];
+  let targetY = [...curY];
+
+  let st = {
+    animT: 1,
+    animStart: 0,
+    animDur: 480,
+    trials: 1,
+    hits: 1,
+    fixedPoints: [],
+    fixedIntervals: [],
+    isIdentity: false,
+    isInside: true,
+    hoverX: null,
+    draggingKnot: -1,
+    dragSource: null, // 'band' | 'graph'
+    pulsePhase: 0
+  };
+
+  let lay = { w: 680, h: 560, dpr: 1, padL: 58, padR: 34, rulerY: 120, bandY: 72, graphTop: 225, graphBot: 515 };
+
+  function resize1D() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    if (rect.width < 10) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.floor(rect.width);
+    const h = Math.floor(rect.height);
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    lay = {
+      w, h, dpr,
+      padL: 56,
+      padR: 32,
+      rulerY: Math.round(h * 0.27),
+      bandY: Math.round(h * 0.16),
+      graphTop: Math.round(h * 0.43),
+      graphBot: Math.round(h * 0.91)
+    };
+  }
+
+  function xToPx(cm) {
+    const span = lay.w - lay.padL - lay.padR;
+    return lay.padL + (cm / 10) * span;
+  }
+
+  function pxToX(px) {
+    const span = lay.w - lay.padL - lay.padR;
+    return ((px - lay.padL) / span) * 10;
+  }
+
+  function yToGraphPx(cm) {
+    const gh = lay.graphBot - lay.graphTop;
+    return lay.graphBot - (cm / 10) * gh;
+  }
+
+  function graphPxToY(py) {
+    const gh = lay.graphBot - lay.graphTop;
+    return ((lay.graphBot - py) / gh) * 10;
+  }
+
+  // Piecewise-linear interpolation between the 5 pins (zero overshoot; untouched segments stay exact)
+  function eval1D(x, knots = curY) {
+    const cx = Math.max(0, Math.min(10, x));
+    const segLen = 2.5;
+    const idx = Math.min(3, Math.floor(cx / segLen));
+    const t = (cx - idx * segLen) / segLen;
+    let val = knots[idx] * (1 - t) + knots[idx + 1] * t;
+    if (chkClamp1D.checked) {
+      val = Math.max(0, Math.min(10, val));
+    }
+    return val;
+  }
+
+  function solve1D(knots = curY) {
+    let maxDiff = 0;
+    let inside = true;
+    const xs = new Float64Array(SAMPLES + 1);
+    const ys = new Float64Array(SAMPLES + 1);
+
+    for (let i = 0; i <= SAMPLES; i++) {
+      const x = (i / SAMPLES) * 10;
+      const y = eval1D(x, knots);
+      xs[i] = x;
+      ys[i] = y;
+      const d = Math.abs(y - x);
+      if (d > maxDiff) maxDiff = d;
+      if (y < -1e-2 || y > 10 + 1e-2) inside = false;
+    }
+
+    if (maxDiff < 0.015) {
+      return { fixedPoints: [], fixedIntervals: [], isIdentity: true, isInside: inside };
+    }
+
+    // 1) Detect continuous fixed intervals where |f(x) - x| stays ~0 across a stretch
+    const tol = 0.015;
+    const fixedIntervals = [];
+    let runStart = -1;
+    for (let i = 0; i <= SAMPLES; i++) {
+      const onLine = Math.abs(ys[i] - xs[i]) < tol;
+      if (onLine && runStart < 0) {
+        runStart = i;
+      } else if ((!onLine || i === SAMPLES) && runStart >= 0) {
+        const runEnd = onLine ? i : i - 1;
+        if (xs[runEnd] - xs[runStart] >= 0.15) {
+          fixedIntervals.push({ a: xs[runStart], b: xs[runEnd] });
+        }
+        runStart = -1;
+      }
+    }
+
+    const inInterval = (x) => fixedIntervals.some((iv) => x >= iv.a - 0.08 && x <= iv.b + 0.08);
+
+    // 2) Detect isolated fixed points (sign crossings outside any fixed interval)
+    const found = [];
+    for (let i = 0; i < SAMPLES; i++) {
+      const g0 = ys[i] - xs[i];
+      const g1 = ys[i + 1] - xs[i + 1];
+      let root = null;
+      if ((g0 > 0 && g1 <= 0) || (g0 < 0 && g1 >= 0)) {
+        const frac = g0 / (g0 - g1);
+        root = xs[i] + frac * (xs[i + 1] - xs[i]);
+      } else if (Math.abs(g0) < 1e-4) {
+        root = xs[i];
+      }
+      if (root !== null && !inInterval(root) && !found.some((f) => Math.abs(f - root) < 0.12)) {
+        found.push(root);
+      }
+    }
+    return { fixedPoints: found, fixedIntervals, isIdentity: false, isInside: inside };
+  }
+
+  function update1DUI() {
+    const res = solve1D(curY);
+    st.fixedPoints = res.fixedPoints;
+    st.fixedIntervals = res.fixedIntervals;
+    st.isIdentity = res.isIdentity;
+    st.isInside = res.isInside;
+
+    if (st.isInside) {
+      boundaryBadge1D.className = 'badge ok';
+      boundaryText1D.textContent = 'Inside ruler: f([0, 10]) ⊆ [0, 10]';
+    } else {
+      boundaryBadge1D.className = 'badge warn';
+      boundaryText1D.textContent = 'Outside ruler: f([0, 10]) ⊄ [0, 10]';
+    }
+
+    trialCount1D.textContent = String(st.trials);
+    hitCount1D.textContent = String(st.hits);
+    fpList1D.innerHTML = '';
+
+    if (st.isIdentity) {
+      fpCountBadge1D.className = 'badge ok';
+      fpCountBadge1D.textContent = '∞ (All)';
+      const div = document.createElement('div');
+      div.className = 'explainer';
+      div.textContent = 'The rubber band is completely unstretched — every mark sits on its original spot.';
+      fpList1D.appendChild(div);
+      return;
+    }
+
+    const n = st.fixedPoints.length;
+    const m = st.fixedIntervals.length;
+    const hasAny = n > 0 || m > 0;
+    fpCountBadge1D.className = hasAny ? 'badge ok' : 'badge warn';
+    if (m > 0) {
+      fpCountBadge1D.textContent = '∞ (Interval)';
+    } else {
+      fpCountBadge1D.textContent = n === 1 ? '1 point' : `${n} points`;
+    }
+
+    if (!hasAny) {
+      const div = document.createElement('div');
+      div.className = 'explainer';
+      div.innerHTML = '<strong>No fixed point!</strong> Part of the rubber band went past 0 or 10 cm, so the curve dodged the diagonal <em>y = x</em>.';
+      fpList1D.appendChild(div);
+      return;
+    }
+
+    st.fixedIntervals.forEach((iv) => {
+      const row = document.createElement('div');
+      row.className = 'fp-item';
+      row.innerHTML = `
+        <div>
+          <div style="font-weight:700; color:#991b1b;">[${iv.a.toFixed(2)}, ${iv.b.toFixed(2)}] cm</div>
+          <div class="fp-coords">Unstretched stretch (∞ fixed points)</div>
+        </div>
+        <div class="fp-zero">shift = 0</div>
+      `;
+      row.addEventListener('click', () => {
+        const mid = (iv.a + iv.b) * 0.5;
+        st.hoverX = mid;
+        update1DProbe(mid);
+      });
+      fpList1D.appendChild(row);
+    });
+
+    st.fixedPoints.forEach((xStar, idx) => {
+      const row = document.createElement('div');
+      row.className = 'fp-item';
+      row.innerHTML = `
+        <div>
+          <div style="font-weight:700; color:#991b1b;">x*${n > 1 ? idx + 1 : ''} = ${xStar.toFixed(2)} cm</div>
+          <div class="fp-coords">f(${xStar.toFixed(2)}) = ${xStar.toFixed(2)}</div>
+        </div>
+        <div class="fp-zero">shift = 0</div>
+      `;
+      row.addEventListener('click', () => {
+        st.hoverX = xStar;
+        update1DProbe(xStar);
+      });
+      fpList1D.appendChild(row);
+    });
+  }
+
+  function update1DProbe(x) {
+    if (x === null || x < 0 || x > 10) {
+      probe1DX.textContent = 'Hover ruler or graph…';
+      probe1DFX.textContent = '—';
+      probe1DDiff.textContent = '—';
+      probe1DDiff.style.color = 'var(--ink)';
+      return;
+    }
+    const fx = eval1D(x);
+    const diff = fx - x;
+    probe1DX.textContent = `${x.toFixed(2)} cm`;
+    probe1DFX.textContent = `${fx.toFixed(2)} cm`;
+    if (Math.abs(diff) < 0.02) {
+      probe1DDiff.textContent = '0.00 cm (FIXED!)';
+      probe1DDiff.style.color = '#d9483b';
+    } else {
+      const dir = diff > 0 ? '→' : '←';
+      probe1DDiff.textContent = `${diff > 0 ? '+' : ''}${diff.toFixed(2)} cm ${dir}`;
+      probe1DDiff.style.color = diff > 0 ? '#059669' : '#2563eb';
+    }
+  }
+
+  function animateToKnots(nextKnots, countTrial = true) {
+    startY = [...curY];
+    targetY = nextKnots.map((v) => chkClamp1D.checked ? Math.max(0, Math.min(10, v)) : v);
+    st.animT = 0;
+    st.animStart = performance.now();
+    if (countTrial) {
+      const res = solve1D(targetY);
+      st.trials += 1;
+      if (res.fixedPoints.length > 0 || res.fixedIntervals.length > 0 || res.isIdentity) st.hits += 1;
+      trialCount1D.textContent = String(st.trials);
+      hitCount1D.textContent = String(st.hits);
+    }
+  }
+
+  function traceShape1D(x, y, shape, r) {
+    ctx.beginPath();
+    if (shape === 'circle') {
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+    } else if (shape === 'square') {
+      const s = r * 0.9;
+      ctx.rect(x - s, y - s, s * 2, s * 2);
+    } else if (shape === 'triangle') {
+      const h = r * 1.2;
+      ctx.moveTo(x, y - h);
+      ctx.lineTo(x + h * 0.95, y + h * 0.72);
+      ctx.lineTo(x - h * 0.95, y + h * 0.72);
+      ctx.closePath();
+    } else if (shape === 'diamond') {
+      const d = r * 1.2;
+      ctx.moveTo(x, y - d);
+      ctx.lineTo(x + d, y);
+      ctx.lineTo(x, y + d);
+      ctx.lineTo(x - d, y);
+      ctx.closePath();
+    }
+  }
+
+  const bandProfile = new Float64Array(SAMPLES + 1);
+
+  function updateBandProfile() {
+    let hasPos = false;
+    let hasNeg = false;
+    const rawDir = new Int8Array(SAMPLES + 1);
+    let lastDir = 0;
+
+    for (let i = 0; i < SAMPLES; i++) {
+      const df = eval1D(((i + 1) / SAMPLES) * 10) - eval1D((i / SAMPLES) * 10);
+      if (df > 1e-4) { hasPos = true; lastDir = 1; }
+      else if (df < -1e-4) { hasNeg = true; lastDir = -1; }
+      rawDir[i] = lastDir;
+    }
+    rawDir[SAMPLES] = lastDir;
+
+    // Monotone (unfolded): keep the rubber band completely flat and horizontal
+    if (!(hasPos && hasNeg)) {
+      bandProfile.fill(lay.bandY);
+      return;
+    }
+
+    // Folded: step each fold layer cleanly upward so folded loops stay legible
+    let layer = 0;
+    let prev = rawDir[0] || 1;
+    const rawY = new Float64Array(SAMPLES + 1);
+    for (let i = 0; i <= SAMPLES; i++) {
+      const d = rawDir[i] || prev;
+      if (d !== prev) {
+        layer += 1;
+        prev = d;
+      }
+      rawY[i] = lay.bandY - layer * 13;
+    }
+
+    // Center vertically around lay.bandY and smooth transitions at fold bends
+    const centerShift = (layer * 13) * 0.5;
+    const radius = 6;
+    for (let i = 0; i <= SAMPLES; i++) {
+      let sum = 0, count = 0;
+      for (let j = Math.max(0, i - radius); j <= Math.min(SAMPLES, i + radius); j++) {
+        sum += rawY[j] + centerShift;
+        count++;
+      }
+      bandProfile[i] = sum / count;
+    }
+  }
+
+  function bandYAt(u) {
+    const cu = Math.max(0, Math.min(10, u));
+    const f = (cu / 10) * SAMPLES;
+    const i = Math.min(SAMPLES - 1, Math.floor(f));
+    const t = f - i;
+    return bandProfile[i] * (1 - t) + bandProfile[i + 1] * t;
+  }
+
+  function drawRulerAndBand() {
+    updateBandProfile();
+    const x0 = xToPx(0);
+    const x10 = xToPx(10);
+    const rw = x10 - x0;
+    const ry = lay.rulerY;
+    const rh = 44;
+
+    // Section title
+    ctx.save();
+    ctx.fillStyle = '#5c6670';
+    ctx.font = '700 11px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('RUBBER BAND ON 0–10 CM RULER  (DRAG ANY HANDLE LEFT OR RIGHT)', x0, 24);
+    ctx.restore();
+
+    // Ruler body
+    ctx.save();
+    ctx.shadowColor = 'rgba(30,36,43,0.1)';
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetY = 3;
+    ctx.fillStyle = '#f5e8cc';
+    ctx.beginPath();
+    ctx.roundRect(x0 - 8, ry, rw + 16, rh, 6);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.strokeStyle = '#bfa67a';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(x0 - 8, ry, rw + 16, rh, 6);
+    ctx.stroke();
+
+    // Ticks & numbers
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.font = '600 11px ui-monospace, SFMono-Regular, Menlo, monospace';
+    for (let mm = 0; mm <= 100; mm++) {
+      const cm = mm / 10;
+      const px = xToPx(cm);
+      const isCm = mm % 10 === 0;
+      const isHalf = mm % 5 === 0;
+      const tickH = isCm ? 15 : (isHalf ? 10 : 6);
+      ctx.strokeStyle = isCm ? '#4a3d28' : 'rgba(74,61,40,0.45)';
+      ctx.lineWidth = isCm ? 1.5 : 1;
+      ctx.beginPath();
+      ctx.moveTo(px, ry);
+      ctx.lineTo(px, ry + tickH);
+      ctx.stroke();
+
+      if (isCm) {
+        ctx.fillStyle = '#4a3d28';
+        ctx.fillText(String(cm), px, ry + 32);
+      }
+    }
+    ctx.restore();
+
+    // Movement direction arrows along the ruler
+    if (chkArrows1D.checked && !st.isIdentity) {
+      ctx.save();
+      const arrowY = ry - 12;
+      for (let i = 0; i <= 16; i++) {
+        const x = (i / 16) * 10;
+        const fx = eval1D(x);
+        const diff = fx - x;
+        if (Math.abs(diff) < 0.08) continue;
+        const px = xToPx(x);
+        const dir = diff > 0 ? 1 : -1;
+        const len = Math.min(20, Math.max(7, Math.abs(diff) * 4.5));
+        const col = dir > 0 ? '#059669' : '#2563eb';
+        ctx.strokeStyle = col;
+        ctx.fillStyle = col;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(px - dir * len * 0.4, arrowY);
+        ctx.lineTo(px + dir * len * 0.6, arrowY);
+        ctx.stroke();
+        const tipX = px + dir * len * 0.6;
+        ctx.beginPath();
+        ctx.moveTo(tipX, arrowY);
+        ctx.lineTo(tipX - dir * 5, arrowY - 3.5);
+        ctx.lineTo(tipX - dir * 5, arrowY + 3.5);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Draw elastic rubber band (flat horizontal when unfolded, gently layered when folded)
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    for (let i = 0; i <= SAMPLES; i++) {
+      const u = (i / SAMPLES) * 10;
+      const fx = eval1D(u);
+      const px = xToPx(fx);
+      const py = bandProfile[i];
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.strokeStyle = 'rgba(217, 72, 59, 0.22)';
+    ctx.lineWidth = 10;
+    ctx.stroke();
+    ctx.strokeStyle = '#d97706';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.restore();
+
+    // Knot connectors, hollow original marks on ruler, and draggable handles on rubber band
+    for (let k = 0; k < KNOT_U.length; k++) {
+      const u = KNOT_U[k];
+      const fx = curY[k];
+      const rx = xToPx(u);
+      const bx = xToPx(fx);
+      const by = bandYAt(u);
+
+      // Connector
+      ctx.save();
+      ctx.beginPath();
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = KNOT_COLORS[k] + '77';
+      ctx.lineWidth = 1.3;
+      ctx.moveTo(rx, ry);
+      ctx.lineTo(bx, by);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // Hollow original spot on ruler top edge
+      traceShape1D(rx, ry, KNOT_SHAPES[k], 5.5);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = KNOT_COLORS[k];
+      ctx.stroke();
+
+      // Solid draggable handle on rubber band
+      const isDrag = st.draggingKnot === k;
+      traceShape1D(bx, by, KNOT_SHAPES[k], isDrag ? 8 : 6.5);
+      ctx.fillStyle = KNOT_COLORS[k];
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+    }
+  }
+
+  function drawGraph1D() {
+    if (!chkGraph1D.checked) return;
+
+    const x0 = xToPx(0);
+    const x10 = xToPx(10);
+    const y0 = yToGraphPx(0);
+    const y10 = yToGraphPx(10);
+    const gw = x10 - x0;
+    const gh = y0 - y10;
+
+    // Graph background box
+    ctx.save();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(x0, y10, gw, gh);
+
+    // Subtle grid
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 10; i += 2) {
+      const gx = xToPx(i);
+      const gy = yToGraphPx(i);
+      ctx.strokeStyle = 'rgba(59, 108, 175, 0.14)';
+      ctx.beginPath();
+      ctx.moveTo(gx, y10);
+      ctx.lineTo(gx, y0);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x0, gy);
+      ctx.lineTo(x10, gy);
+      ctx.stroke();
+    }
+
+    // Shaded difference regions between f(x) and y = x
+    for (let i = 0; i < SAMPLES; i++) {
+      const xa = (i / SAMPLES) * 10;
+      const xb = ((i + 1) / SAMPLES) * 10;
+      const ya = eval1D(xa);
+      const yb = eval1D(xb);
+      const midDiff = (ya - xa + yb - xb) * 0.5;
+      ctx.fillStyle = midDiff >= 0 ? 'rgba(5, 150, 105, 0.12)' : 'rgba(37, 99, 235, 0.12)';
+      ctx.beginPath();
+      ctx.moveTo(xToPx(xa), yToGraphPx(xa));
+      ctx.lineTo(xToPx(xb), yToGraphPx(xb));
+      ctx.lineTo(xToPx(xb), yToGraphPx(yb));
+      ctx.lineTo(xToPx(xa), yToGraphPx(ya));
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Border of [0, 10] x [0, 10] box
+    ctx.strokeStyle = st.isInside ? '#334155' : '#d97706';
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(x0, y10, gw, gh);
+
+    // Diagonal y = x
+    ctx.beginPath();
+    ctx.setLineDash([6, 5]);
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 1.6;
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x10, y10);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Diagonal label
+    ctx.fillStyle = '#64748b';
+    ctx.font = '600 11px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText('y = x (fixed line)', x10 - 8, y10 + 16);
+
+    // Axis ticks & titles
+    ctx.textAlign = 'center';
+    for (let i = 0; i <= 10; i += 2) {
+      ctx.fillText(String(i), xToPx(i), y0 + 16);
+      ctx.save();
+      ctx.textAlign = 'right';
+      ctx.fillText(String(i), x0 - 10, yToGraphPx(i) + 4);
+      ctx.restore();
+    }
+    ctx.fillStyle = '#5c6670';
+    ctx.font = '700 11px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Original position x (cm)', x0 + gw * 0.5, y0 + 34);
+    ctx.save();
+    ctx.translate(16, y10 + gh * 0.5);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText('Landed position f(x) (cm)', 0, 0);
+    ctx.restore();
+
+    // Curve y = f(x)
+    ctx.beginPath();
+    for (let i = 0; i <= SAMPLES; i++) {
+      const x = (i / SAMPLES) * 10;
+      const y = eval1D(x);
+      const px = xToPx(x);
+      const py = yToGraphPx(y);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.strokeStyle = '#d97706';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Draggable control dots on the graph
+    for (let k = 0; k < KNOT_U.length; k++) {
+      const px = xToPx(KNOT_U[k]);
+      const py = yToGraphPx(curY[k]);
+      const isDrag = st.draggingKnot === k;
+      traceShape1D(px, py, KNOT_SHAPES[k], isDrag ? 7.5 : 6);
+      ctx.fillStyle = KNOT_COLORS[k];
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawFixedPoints1D() {
+    if (!chkFixed1D.checked || st.isIdentity) return;
+    const pulse = 0.5 + 0.5 * Math.sin(st.pulsePhase);
+
+    ctx.save();
+    // Draw continuous fixed intervals (∞ fixed points)
+    st.fixedIntervals.forEach((iv) => {
+      const ax = xToPx(iv.a);
+      const bx = xToPx(iv.b);
+      const midX = (ax + bx) * 0.5;
+
+      // Highlight bar on ruler
+      ctx.strokeStyle = 'rgba(217, 72, 59, 0.35)';
+      ctx.lineWidth = 10;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(ax, lay.rulerY);
+      ctx.lineTo(bx, lay.rulerY);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#d9483b';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(ax, lay.rulerY);
+      ctx.lineTo(bx, lay.rulerY);
+      ctx.stroke();
+
+      // Highlight matching diagonal segment on graph
+      if (chkGraph1D.checked) {
+        ctx.strokeStyle = '#d9483b';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(ax, yToGraphPx(iv.a));
+        ctx.lineTo(bx, yToGraphPx(iv.b));
+        ctx.stroke();
+      }
+
+      const label = `[${iv.a.toFixed(1)}, ${iv.b.toFixed(1)}] cm (∞ fixed)`;
+      ctx.font = '700 10.5px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const tw = ctx.measureText(label).width;
+      const py = lay.rulerY + 58;
+      ctx.fillStyle = 'rgba(153, 27, 27, 0.92)';
+      ctx.beginPath();
+      ctx.roundRect(midX - tw / 2 - 6, py - 9, tw + 12, 18, 5);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(label, midX, py + 0.5);
+    });
+
+    st.fixedPoints.forEach((xStar, idx) => {
+      const px = xToPx(xStar);
+      const gy = yToGraphPx(xStar);
+
+      // Vertical red dashed line connecting graph intersection straight up to the ruler!
+      if (chkGraph1D.checked) {
+        ctx.beginPath();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = 'rgba(217, 72, 59, 0.65)';
+        ctx.lineWidth = 1.8;
+        ctx.moveTo(px, lay.rulerY + 44);
+        ctx.lineTo(px, gy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Graph intersection dot
+        ctx.beginPath();
+        ctx.arc(px, gy, 6, 0, Math.PI * 2);
+        ctx.fillStyle = '#d9483b';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+      }
+
+      // Pulsing target on the ruler
+      const ry = lay.rulerY;
+      ctx.beginPath();
+      ctx.arc(px, ry, 10 + pulse * 6, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(217, 72, 59, ${0.6 - pulse * 0.3})`;
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(px, ry, 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#d9483b';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+
+      // Label pill below ruler
+      const label = `x*${st.fixedPoints.length > 1 ? idx + 1 : ''} = ${xStar.toFixed(2)} cm`;
+      ctx.font = '700 10.5px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const tw = ctx.measureText(label).width;
+      const py = lay.rulerY + 58;
+      ctx.fillStyle = 'rgba(153, 27, 27, 0.92)';
+      ctx.beginPath();
+      ctx.roundRect(px - tw / 2 - 6, py - 9, tw + 12, 18, 5);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(label, px, py + 0.5);
+    });
+    ctx.restore();
+  }
+
+  function drawHover1D() {
+    if (st.hoverX === null || st.hoverX < 0 || st.hoverX > 10) return;
+    const x = st.hoverX;
+    const fx = eval1D(x);
+    const px = xToPx(x);
+    const fpx = xToPx(fx);
+    const gpy = yToGraphPx(fx);
+
+    ctx.save();
+    if (chkGraph1D.checked) {
+      ctx.strokeStyle = 'rgba(30, 36, 43, 0.3)';
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(px, lay.graphTop);
+      ctx.lineTo(px, lay.graphBot);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.beginPath();
+      ctx.arc(px, gpy, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#1e242b';
+      ctx.fill();
+    }
+
+    // Highlight original x on ruler and landed fx on band
+    ctx.beginPath();
+    ctx.arc(px, lay.rulerY, 6, 0, Math.PI * 2);
+    ctx.strokeStyle = '#1e242b';
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+
+    const by = bandYAt(x);
+    ctx.beginPath();
+    ctx.arc(fpx, by, 5, 0, Math.PI * 2);
+    ctx.fillStyle = '#1e242b';
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function frame1D(now) {
+    st.pulsePhase = (now * 0.004) % (Math.PI * 2);
+
+    if (st.animT < 1) {
+      const rawT = Math.min(1, (now - st.animStart) / st.animDur);
+      const ease = 1 - Math.pow(1 - rawT, 3);
+      st.animT = rawT;
+      for (let k = 0; k < 5; k++) {
+        curY[k] = startY[k] + (targetY[k] - startY[k]) * ease;
+      }
+      if (rawT >= 1) update1DUI();
+    }
+
+    if (!view1D.classList.contains('hidden')) {
+      ctx.save();
+      ctx.scale(lay.dpr, lay.dpr);
+      ctx.clearRect(0, 0, lay.w, lay.h);
+
+      drawRulerAndBand();
+      drawGraph1D();
+      drawFixedPoints1D();
+      drawHover1D();
+
+      ctx.restore();
+    }
+    requestAnimationFrame(frame1D);
+  }
+
+  function getPos1D(e) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    const pos = getPos1D(e);
+
+    // Check band handles first
+    for (let k = 0; k < 5; k++) {
+      const bx = xToPx(curY[k]);
+      const by = bandYAt(KNOT_U[k]);
+      if (Math.hypot(pos.x - bx, pos.y - by) < 16) {
+        st.draggingKnot = k;
+        st.dragSource = 'band';
+        canvas.classList.add('dragging');
+        return;
+      }
+    }
+
+    // Check graph handles
+    if (chkGraph1D.checked) {
+      for (let k = 0; k < 5; k++) {
+        const gx = xToPx(KNOT_U[k]);
+        const gy = yToGraphPx(curY[k]);
+        if (Math.hypot(pos.x - gx, pos.y - gy) < 16) {
+          st.draggingKnot = k;
+          st.dragSource = 'graph';
+          canvas.classList.add('dragging');
+          return;
+        }
+      }
+    }
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    const pos = getPos1D(e);
+    if (st.draggingKnot >= 0) {
+      let val = st.dragSource === 'band' ? pxToX(pos.x) : graphPxToY(pos.y);
+      if (chkClamp1D.checked) {
+        val = Math.max(0, Math.min(10, val));
+      } else {
+        val = Math.max(-2.5, Math.min(12.5, val));
+      }
+      curY[st.draggingKnot] = val;
+      targetY[st.draggingKnot] = val;
+      st.animT = 1;
+      update1DUI();
+      update1DProbe(KNOT_U[st.draggingKnot]);
+      return;
+    }
+
+    const cm = pxToX(pos.x);
+    if (cm >= 0 && cm <= 10) {
+      st.hoverX = cm;
+      update1DProbe(cm);
+    } else {
+      st.hoverX = null;
+      update1DProbe(null);
+    }
+  });
+
+  canvas.addEventListener('pointerup', () => {
+    st.draggingKnot = -1;
+    st.dragSource = null;
+    canvas.classList.remove('dragging');
+  });
+
+  canvas.addEventListener('pointerleave', () => {
+    if (st.draggingKnot < 0) {
+      st.hoverX = null;
+      update1DProbe(null);
+    }
+  });
+
+  btnRandom1D.addEventListener('click', () => {
+    const next = Array.from({ length: 5 }, () => 0.4 + Math.random() * 9.2);
+    animateToKnots(next, true);
+  });
+
+  btnReset1D.addEventListener('click', () => {
+    animateToKnots([0, 2.5, 5.0, 7.5, 10.0], false);
+  });
+
+  presetShrink1D.addEventListener('click', () => {
+    animateToKnots([5.2, 6.2, 7.2, 8.2, 9.2], true);
+  });
+
+  presetFlip1D.addEventListener('click', () => {
+    animateToKnots([9.4, 7.2, 5.0, 2.8, 0.6], true);
+  });
+
+  presetSFold1D.addEventListener('click', () => {
+    animateToKnots([1.8, 1.2, 5.6, 9.0, 8.2], true);
+  });
+
+  chkClamp1D.addEventListener('change', () => {
+    if (chkClamp1D.checked) {
+      curY = curY.map((v) => Math.max(0, Math.min(10, v)));
+      targetY = [...curY];
+    }
+    update1DUI();
+  });
+
+  function switchDimension(dim) {
+    const is1D = dim === '1d';
+    tab1D.classList.toggle('active', is1D);
+    tab2D.classList.toggle('active', !is1D);
+    tab1D.setAttribute('aria-selected', String(is1D));
+    tab2D.setAttribute('aria-selected', String(!is1D));
+    view1D.classList.toggle('hidden', !is1D);
+    view2D.classList.toggle('hidden', is1D);
+    stats1D.classList.toggle('hidden', !is1D);
+    stats2D.classList.toggle('hidden', is1D);
+    headerSubtitle.textContent = is1D
+      ? 'Stretch, shrink, or fold the rubber band on the 0–10 cm ruler. At least one mark always lands on its exact original spot.'
+      : 'Squeeze, crumple, or fold the top sheet and drop it on the flat sheet. At least one point always lands on its exact original spot.';
+    if (is1D) {
+      resize1D();
+      update1DUI();
+    } else if (window.__resize2D) {
+      window.__resize2D();
+    }
+  }
+
+  tab1D.addEventListener('click', () => switchDimension('1d'));
+  tab2D.addEventListener('click', () => switchDimension('2d'));
+
+  window.addEventListener('resize', resize1D);
+  update1DUI();
+  requestAnimationFrame(frame1D);
+})();
+</script>
+</body>
+</html>
